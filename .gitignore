@@ -22,7 +22,7 @@ ENV/
 *.swp
 
 # ---- Data & Indexes ----
-data/
+data/*
 indexes/
 reports/
 artifacts/
@@ -44,6 +44,9 @@ checkpoints/
 
 # ---- Cache & temp ----
 .cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
 tmp/
 temp/
 __pycache__/
@@ -60,9 +63,14 @@ logs/
 # ---- Credentials ----
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 *.json  # avoid committing API or service account keys
+!data/example_support/
+!data/example_support/**
+!datasets/evaluation/
+!datasets/evaluation/*.jsonl
 
 # ---- System files ----
 Thumbs.db

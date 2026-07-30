@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      LLM_BASE_URL: http://vllm:8000/v1
+      LLM_API_KEY: local
+      LLM_MODEL: ${VLLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+    volumes: ["./indexes:/app/indexes", "./data:/app/data"]
+    depends_on: [vllm]
+  vllm:
+    image: vllm/vllm-openai:latest
+    command: ["--model", "${VLLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}", "--host", "0.0.0.0"]
+    ports: ["8001:8000"]
+    volumes: ["${HOME}/.cache/huggingface:/root/.cache/huggingface"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]

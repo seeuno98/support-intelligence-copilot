@@ -1,308 +1,275 @@
-# 📚 RAG Assistant — Automated Research Summarizer for LLM Papers
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)]()
-[![arXiv Powered](https://img.shields.io/badge/Data-arXiv-orange)](https://arxiv.org)
+# Support Intelligence Copilot — Production RAG and LLM Serving
 
+Support Intelligence Copilot is a production-oriented technical-support RAG project. It ingests public documentation and FAQ records, retrieves traceable evidence, abstains when evidence is weak, and calls a separately deployed OpenAI-compatible model server. It evolved from the `rag-assistant` arXiv research assistant; reusable cleaning and FAISS concepts remain, while research-digest behavior is no longer part of the application.
 
-RAG Assistant is an end-to-end **automated Retrieval-Augmented Generation (RAG)** system that continuously fetches the newest **LLM-related research papers** from **arXiv**, processes them on the fly, and enables **interactive question-answering and weekly summarization** of emerging AI research trends (with an optional high-frequency daily mode).  
+## Capabilities
 
-> 📉 **Why weekly by default?** We observed that the general LLM query and topic-specific prompts rarely surface enough fresh papers every single day to produce meaningful digests. Switching the automation to a weekly cadence yields richer, less repetitive summaries while still allowing on-demand daily runs when research volume spikes.
+- Markdown/text and JSON support-document ingestion with stable document/chunk IDs
+- FAISS dense retrieval, dependency-free BM25 lexical retrieval, and weighted reciprocal-rank hybrid fusion
+- Configurable `dense`, `lexical`, and `hybrid` modes (plus a `hybrid_rerank` value that is currently an alias for `hybrid` — see [Known limitations](#known-limitations))
+- Grounded generation with citations, prompt-injection boundaries, and retrieval-based abstention
+- FastAPI health, ingestion, query, feedback, and evaluation endpoints
+- Deterministic local generator and hashing embedder for credential-free CPU tests
+- OpenAI-compatible HTTP client intended for a separate vLLM server
+- Versioned deterministic retrieval and answer-support evaluation
 
-This project demonstrates how to combine **retrieval**, **generation**, and **automation** to build a real-world research assistant — fully open-source and cloud-ready.
+## Architecture
 
----
-## 📑 Table of Contents
-- [🚀 Features](#-features)
-- [🧰 Tech Stack](#-tech-stack)
-- [🧩 Project Structure](#-project-structure)
-- [⚙️ Installation](#-installation)
-- [🔄 Model Provider Update](#-model-provider-update)
-- [🤖 Why GPT-4o-mini](#-why-gpt4omini)
-- [🧠 Quick Start](#-quick-start)
-- [🧪 Quick Module Tests](#-quick-module-tests)
-- [📬 Automated Research Digest](#-automated-research-digest)
-- [⚡ Automation](#-automation)
-- [📈 Roadmap](#-roadmap)
-- [🪪 License](#-license)
-- [🌟 Acknowledgements](#-acknowledgements)
-- [💬 About This Project](#-about-this-project)
-
----
-
-## 🚀 Features
-
-- **Automated Paper Ingestion** – Fetches the latest LLM-related research from arXiv using its open API (no manual downloads).
-- **Streaming PDF Processing** – Extracts and chunks text from PDFs in real time using `pypdf` and `requests`.
-- **Vector Embeddings** – Converts text into dense semantic vectors via `sentence-transformers` (e.g., `all-MiniLM-L6-v2`).
-- **Semantic Retrieval** – Retrieves the most relevant paper segments via FAISS or Pinecone vector stores.
-- **LLM Response Generation** – Combines retrieved research context with an LLM (OpenAI or Hugging Face) for accurate answers and summaries.
-- **Automated Research Digests** – Generates concise “LLM Research Digest” summaries on a weekly cadence (with an optional daily fast mode for high-volume periods).
-- **Cloud-First Workflow** – Streams data from arXiv (no local raw file storage needed).
-
----
-
-## 🧰 Tech Stack
-
-| Layer | Tools / Libraries |
-|-------|--------------------|
-| Programming | Python 3.10+ |
-| Data Source | `arxiv` API |
-| PDF Parsing | `pypdf`, `requests` |
-| NLP Models | `sentence-transformers`, `transformers` |
-| Vector Store | FAISS / Pinecone |
-| LLM Backend | OpenAI GPT-4o-mini (default) / Hugging Face (facebook/bart-large-cnn only for testing) |
-| Automation | `cron` / GitHub Actions (weekly refresh, daily optional) |
-
----
-
-## 🧩 Project Structure
-
-```
-rag-assistant/
-├── src/
-│ ├── fetch_arxiv.py # Search & fetch latest LLM papers from arXiv
-│ ├── ingest_stream.py # Stream, parse, and chunk PDF text
-│ ├── embed_index.py # Build FAISS index & store metadata
-│ ├── rag_answer.py # Query, retrieve, and generate LLM-based answers
-│ ├── scheduler_daily.py # Optional daily index refresh + digest summary (shared pipeline)
-│ ├── scheduler_weekly.py # Weekly wrapper (default cadence) that reuses the shared scheduler logic
-│ └── utils/clean.py # Optional text cleanup helpers
-├── indexes/ # FAISS index + metadata JSON
-├── reports/ # LLM Digest markdown files
-├── requirements.txt
-├── .env # API keys and configuration
-└── README.md
+```mermaid
+flowchart LR
+  S[Markdown / text / JSON] --> I[DocumentSource normalization]
+  I --> C[Traceable chunks]
+  C --> D[FAISS dense index]
+  C --> B[BM25 lexical index]
+  D --> H[Weighted RRF]
+  B --> H
+  H --> A[Grounding and abstention service]
+  API[FastAPI] --> A
+  A --> V[vLLM OpenAI-compatible server]
+  A --> R[Answer and citations]
+  API --> F[Local JSONL feedback]
 ```
 
+The API owns no large generation model. In Docker, `api → vllm → configurable open-source model`. Retrieved content is delimited as untrusted evidence and cannot change the system instruction. Confidence is a retrieval-score heuristic, not a calibrated probability.
 
 ---
 
-## ⚙️ Installation
+## 1. Quick start — deterministic local mode
+
+This mode needs **no GPU and no credentials**. The default `mock://local` generator echoes retrieved evidence deterministically, so you can exercise the entire API offline. Python 3.10+ is required.
 
 ```bash
-# Clone repository
-git clone https://github.com/<your-username>/rag-assistant.git
-cd rag-assistant
-
-# Create and activate virtual environment
-python3.10 -m venv .venv
-source .venv/bin/activate  # on Mac/Linux
-
-# Install dependencies
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-### Environment Variables (.env)
-OPENAI_API_KEY=sk-xxxx
-HF_TOKEN=hf_xxx
-EMBED_MODEL=sentence-transformers/all-MiniLM-L6-v2
-```
----
-
-## 🔄 Model Provider Update
-
-- During experimentation we found that only `facebook/bart-large-cnn` worked reliably on the free Hugging Face Inference API. Other popular options—Zephyr, Mistral, Gemma—require paid or private hosting and returned 404/403 errors for free-tier tokens.
-- To guarantee stable and higher-context summarization, the project now defaults to the OpenAI Chat Completions API with `gpt-4o-mini`.
-- Hugging Face support is still in place for lightweight regression testing, but OpenAI is now the recommended provider for day-to-day summaries.
-
-🧩 Note: gpt-5-nano may return empty responses on long-context RAG queries. Use gpt-4o-mini or gpt-4o instead for consistent performance.
-
-## 🤖 Why GPT-4o-mini
-
-OpenAI's gpt-4o-mini is now the default summarizer because it balances cost, speed, and context length:
-- **Cheaper** than GPT-4-class models for day-to-day digests.
-- **Faster** latency, which keeps scheduled jobs responsive.
-- **Good enough** for concise summaries without the overhead of GPT-4o-mini.
-
-For deeper analysis or more nuanced reasoning you can still swap to larger models (e.g., GPT-4o-mini) via the `--provider openai` flag and the `OPENAI_MODEL_ID` environment variable.
-
-
-## 🧠 Quick Start
-
-1. Fetch Latest Papers from arXiv
-```bash
-python src/fetch_arxiv.py
-```
-2. Stream, Parse & Chunk PDFs
-```bash
-python src/ingest_stream.py
+cp .env.example .env          # optional; built-in defaults already target deterministic mode
+uvicorn src.api.app:app --reload
 ```
 
-3. Build Vector Index
-```bash
-python src/embed_index.py
-```
+The server starts on `http://localhost:8000`. On the first `/v1/query`, the app auto-indexes the example corpus (`data/example_support`) if no index exists yet.
 
-4. Ask Questions
-```bash
-python src/rag_answer.py --provider openai --model gpt-4o-mini --query "Summarize the latest research on large language models (methods, training, alignment/safety, evaluation, efficiency, multimodal, and applications). Provide concise, linked bullets."
-```
-
-## 🧪 Quick Module Tests
-Each module can be tested independently before running the full pipeline.
-
-
-<details>
-<summary>Click to expand</summary>
-
-### 1. Fetch Papers
-```bash
-python src/fetch_arxiv.py --query "large language model" --days-back 3 --max-results 20 --output data/arxiv_results.json
-```
-
-### 2. Ingest & Chunk
-```bash
-python src/ingest_stream.py --input data/arxiv_results.json --limit 20 --output data/chunks.jsonl
-# OR
-python src/ingest_stream.py --input data/arxiv_results.json --chunk-size 1200 --chunk-overlap 300 --output data/chunks.jsonl
-
-```
-
-### 3. Build & Search Index
-```bash
-# Build FAISS index
-python src/embed_index.py --build --input data/chunks.jsonl --index-path indexes/faiss.index --metadata-path indexes/docs_meta.json
-
-# Search it
-python src/embed_index.py --search "What are recent techniques for retrieval-augmented generation?" --k 5
-
-```
-
-### 4. Ask a Question
-
-💡 Environment Variables Note
-
-You can define your API keys in a local .env file so you don’t need to prefix commands each time.
-```bash
-# Example .env
-OPENAI_API_KEY=sk-xxxx
-HF_TOKEN=hf_xxx
-```
-
-✅ The script will automatically detect the API key from .env.
-
-💡 To temporarily override or use a different key, prefix the command:
-
+Fastest way to confirm everything works end-to-end:
 
 ```bash
-# Using OpenAI GPT-4o-mini (default)
-OPENAI_API_KEY=sk-xxxx python src/rag_answer.py --provider openai --model gpt-4o-mini --query "Summarize the latest research on large language models (methods, training, alignment/safety, evaluation, efficiency, multimodal, and applications). Provide concise, linked bullets."
-
-# Legacy Hugging Face testing only (facebook/bart-large-cnn)
-HF_TOKEN=hf_xxx python src/rag_answer.py --provider hf --query "Summarize latest LLM retrieval methods."
-
-> Note: `--provider hf` is kept only for regression testing with `facebook/bart-large-cnn`. All production runs should use `--provider openai`.
+scripts/manual_smoke_test.sh
 ```
 
-### 5. Run Weekly Digest (default)
-```bash
-python src/scheduler_weekly.py --days-back 7 --dry-run
-```
+This starts a throwaway API instance on an isolated index/feedback path, runs health → ingest → answerable query → abstention → feedback → evaluation, prints per-step `[PASS]`/`[FAIL]`, and exits non-zero on any failure. Pass `--base-url http://localhost:8000` to test an already-running server instead.
 
-Full scheduler run (writes reports/YYYY-MM-DD-llm-digest.md): 
+## 2. External OpenAI-compatible LLM setup
+
+Point the API at any server that implements `POST {base_url}/chat/completions` (vLLM, or a hosted OpenAI-compatible endpoint). The deterministic generator is selected **only** when `LLM_BASE_URL` starts with `mock://`; any other value uses the real HTTP client (`OpenAICompatibleClient`). There is no separate on/off flag — changing `LLM_BASE_URL` away from `mock://local` disables the deterministic fallback.
 
 ```bash
-OPENAI_API_KEY=sk-xxxx python src/scheduler_weekly.py --days-back 7
+export LLM_BASE_URL=https://your-endpoint/v1   # must NOT start with mock://
+export LLM_API_KEY=sk-...                       # sent as: Authorization: Bearer <key>
+export LLM_MODEL=your-model-name
+export LLM_TIMEOUT_SECONDS=30                    # optional
+export LLM_MAX_TOKENS=512                        # optional; hard-capped at 4096
+uvicorn src.api.app:app
 ```
 
-Need a higher-frequency readout?
+The API key is read server-side from the environment and is never returned in responses. Generation uses `temperature=0` for reproducibility. If the endpoint is unreachable, returns an error status, times out, or returns a malformed body, `/v1/query` responds with **HTTP 502** (`generation service unavailable`) — it does not fall back to the deterministic generator.
+
+## 3. vLLM setup
+
+> ⚠️ The vLLM path requires an NVIDIA GPU and was **not** validated in this repo's setup audit (no GPU available). The commands below are the intended configuration; verify them on GPU hardware before relying on them.
+
+Run vLLM directly:
+
 ```bash
-python src/scheduler_daily.py --days-back 1 --dry-run
+vllm serve Qwen/Qwen2.5-7B-Instruct --host 0.0.0.0 --port 8001
+LLM_BASE_URL=http://localhost:8001/v1 LLM_MODEL=Qwen/Qwen2.5-7B-Instruct uvicorn src.api.app:app
 ```
 
+- **Model configuration:** set via `LLM_MODEL` (API side) and the `vllm serve` argument. `Qwen/Qwen2.5-7B-Instruct` is an example default, **not** a performance recommendation.
+- **GPU/memory:** a 7B instruct model in bf16 typically needs a single ~16–24 GB GPU; smaller/quantized models reduce this. Size to your hardware.
+- **How the API connects:** the API makes a plain per-request `httpx` POST to `{LLM_BASE_URL}/chat/completions`; there is no persistent connection or warmup.
+- **Health/generation verification:** confirm vLLM is up with `curl http://localhost:8001/v1/models`, then run an end-to-end check with `scripts/manual_smoke_test.sh --base-url http://localhost:8000` against the API (note: in this mode the answer text comes from the real model, so the smoke test asserts only structural properties, not exact prose).
 
-</details>
+## 4. Docker setup
 
-## 📬 Automated Research Digest
+The image contains only the app and its dependencies. `data/` and `indexes/` are **not** baked in — they are provided at runtime via volumes (see `docker-compose.yml`). A `.dockerignore` keeps `.env`, `.git`, `.venv`, and caches out of the image.
 
-- Runs automatically at **16:00 UTC each Monday** via the GitHub Actions workflow in `.github/workflows/daily_digest.yml` (switch the command to `scheduler_daily.py` if you want the higher-frequency mode).
-- Uses a single **generic LLM mega-query** (`GENERIC_LLM_QUERY`) that covers methods, training, alignment/safety, evaluation, efficiency, multimodal work, and applications in one pass.
-- Applies strict deduplication (arXiv id root / DOI / near-identical titles) before emitting HTML bullets so each paper appears once with its newest canonical link.
-- Weekly emails and HTML reports label the reporting window as `MMM DD, YYYY - MMM DD, YYYY (XTH WEEK)` so you can see coverage at a glance.
-- Email delivery uses the following GitHub Secrets (all required unless noted):
-  - `OPENAI_API_KEY`
-  - `EMAIL_SENDER`
-  - `EMAIL_PASSWORD`
-  - `EMAIL_RECEIVER`
-  - Optional overrides: `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`
-- Each digest is sent as a multipart message (plain text + HTML) with the weekly summary attached (the daily variant shares the same format when invoked manually).
+Deterministic mode in a single container:
 
-## ⚡ Automation
-
-You can automate weekly updates and summaries using:
-
-GitHub Actions (recommended):
-Run `python src/scheduler_weekly.py` on a weekly cron to:
-
-- Fetch new papers
-- Rebuild embeddings
-- Generate a new LLM Research Digest in /reports/ (summaries generated with OpenAI gpt-4o-mini)
-
-
-### Example GitHub Action (cron.yaml)
-```yaml
-name: Weekly Digest
-on:
-  schedule:
-    - cron: "0 14 * * MON"  # every Monday at 14:00 UTC
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: "3.10"
-      - run: pip install -r requirements.txt
-      - run: python src/scheduler_weekly.py
+```bash
+docker build -t support-copilot-api .
+docker run --rm -p 8000:8000 \
+  -e LLM_BASE_URL=mock://local \
+  -v "$(pwd)/data:/app/data" \
+  -v "$(pwd)/indexes:/app/indexes" \
+  support-copilot-api
 ```
 
-Need faster iterations? Replace the final step with `python src/scheduler_daily.py` and adjust the cron to `0 14 * * *`.
+> Without the `-v .../data` and `-v .../indexes` mounts, ingestion fails with `FileNotFoundError: /app/data/example_support` — the corpus and index directories live on host-mounted volumes by design.
 
-## Modes & Branches
+Full stack with vLLM (GPU host required; not validated here):
 
-- `main` (stable): runs **Auto Generic** weekly — fetches recent LLM papers; if a topic is requested and relevant sources ≥ N, it applies a topic lens, otherwise falls back to generic safely.
-- `feature/topic-digests`: current **multi-topic** prototype (may drift off-topic).
-- `feature/auto-generic`: in-progress refactor for **Auto mode** with hybrid retrieval, reranker, and guardrails.
+```bash
+docker compose up --build
+# override the model:
+VLLM_MODEL=Qwen/Qwen2.5-7B-Instruct docker compose up --build
+```
 
-## 📈 Roadmap
+Compose wires `api`'s `LLM_BASE_URL` to `http://vllm:8000/v1` over the internal network and mounts your Hugging Face cache into the `vllm` service. Neither service defines a Docker `healthcheck:` — use the `/health` endpoint for external liveness checks.
 
-- Add reranking model for improved retrieval precision
+## 5. Ingestion
 
-- Implement hybrid (keyword + vector) retrieval
+Explicit ingestion accepts only paths inside the configured corpus parent directory (a path-traversal guard). Supported formats: `text` (Markdown/`.md`, plain `.txt`) and `json` (a list of records, or an object with a `documents` array).
 
-- Support multi-source ingestion (CORE, Hugging Face datasets)
+```bash
+curl -X POST localhost:8000/v1/ingest -H 'content-type: application/json' \
+  -d '{"path":"data/example_support","format":"text"}'
+```
 
-- Enhance summarization metrics (faithfulness, recall)
+Notes:
+- Ingestion **replaces** the index each call (it is not incremental/append).
+- Directory ingestion skips files that are not `.md`/`.txt` and files larger than 2,000,000 bytes.
+- JSON records map `content`/`answer`/`text` → body and `title`/`question` → title; `source_url` and `metadata` are preserved.
 
-- Deploy Weekly Digest to Slack / Discord
+## 6. Query examples
 
-- vLLM or Triton serving for low-latency LLM responses
+```bash
+# Answerable question
+curl -X POST localhost:8000/v1/query -H 'content-type: application/json' \
+  -d '{"question":"How do I rotate an expired API key?"}'
 
+# Unsupported question (expect abstention)
+curl -X POST localhost:8000/v1/query -H 'content-type: application/json' \
+  -d '{"question":"What is the weather on Mars next week?"}'
+```
 
-## 🪪 License
+Responses include `query_id`, `request_id`, heuristic `confidence`, `retrieval_mode`, and traceable `citations`. Questions must be 2–4000 characters (else HTTP 422).
 
-This project is licensed under the MIT License.
+## 7. Feedback example
 
-## 🌟 Acknowledgements
+```bash
+curl -X POST localhost:8000/v1/feedback -H 'content-type: application/json' \
+  -d '{"query_id":"<query-id-from-a-query-response>","helpful":true,"comment":"Resolved my issue"}'
+```
 
-- [Sentence-Transformers](https://www.sbert.net)
-- [OpenAI API](https://platform.openai.com)
-- [arXiv.org](https://arxiv.org)
-- [facebook/bart-large-cnn](https://huggingface.co/facebook/bart-large-cnn) — legacy summarizer used for Hugging Face regression tests.
-- [Hugging Face Transformers](https://huggingface.co)
-- [Hugging Face Inference API](https://huggingface.co/docs/api-inference) — used for model hosting and inference.
----
+Feedback is appended to a local JSONL file (`FEEDBACK_PATH`, default `data/feedback.jsonl`). The `query_id` is **not** validated against previously issued IDs — any non-empty string is accepted (see [Known limitations](#known-limitations)).
 
-## 💬 About This Project
+## 8. Evaluation
 
-This project was developed as part of a **self-learning journey** to deepen my understanding of
-**Large Language Models (LLMs)** and **Retrieval-Augmented Generation (RAG)** systems.
+```bash
+python -m src.evaluation.run --dataset datasets/evaluation/support_eval_v1.jsonl
+# write metrics to a file as well as stdout:
+python -m src.evaluation.run --dataset datasets/evaluation/support_eval_v1.jsonl --output reports/eval.json
+```
 
-With ChatGPT as a learning companion, I designed and implemented this project from scratch, covering data ingestion, vector search, model prompting, and automated summarization pipelines.
-The goal is to bridge the gap between theory and real-world LLM deployment while building
-a reusable framework for exploring GenAI research applications.
+Emits Recall@5/10, MRR, nDCG@10, retrieval and end-to-end p50/p95 latency, answerability accuracy, citation precision/recall, and unsupported-answer rate as JSON. The bundled fixture is a 2-example **smoke dataset, not a benchmark** — do not generalize its numbers. There is also an authenticated-free HTTP variant at `POST /v1/evaluate` (`{"dataset_path":"datasets/evaluation/support_eval_v1.jsonl"}`), restricted to files under `datasets/evaluation`.
 
-> 🧭 *This project is part of my ongoing exploration in AI/ML system design and Generative AI engineering.*
+## 9. Automated tests
 
----
+```bash
+pytest                    # unit + integration tests (deterministic; no credentials/GPU)
+ruff check .              # lint
+ruff format --check .     # formatting
+mypy src                  # type check (legacy migration scripts excluded, see below)
+```
+
+## 10. Manual smoke test
+
+```bash
+scripts/manual_smoke_test.sh                       # self-managed throwaway API instance
+scripts/manual_smoke_test.sh --base-url URL        # test an already-running API
+scripts/manual_smoke_test.sh --keep                # keep the scratch dir for inspection
+```
+
+A broader, human-driven checklist (ingestion edge cases, retrieval modes, LLM failure modes, Docker, privacy) lives in [`docs/manual-test-plan.md`](docs/manual-test-plan.md).
+
+## 11. API reference (curl + abbreviated responses)
+
+```bash
+# Health
+curl localhost:8000/health
+# {"status":"ok","service":"support-intelligence-copilot"}
+
+# Ingest
+curl -X POST localhost:8000/v1/ingest -H 'content-type: application/json' \
+  -d '{"path":"data/example_support","format":"text"}'
+# {"documents_indexed":2,"chunks_indexed":2,"request_id":"..."}
+
+# Query (answerable)
+curl -X POST localhost:8000/v1/query -H 'content-type: application/json' \
+  -d '{"question":"How do I rotate an expired API key?"}'
+# {"answer":"...","answered":true,"confidence":1.0,
+#  "citations":[{"document_id":"auth-guide","chunk_id":"auth-guide-0000","title":"Auth Guide","source_url":null}],
+#  "retrieval_mode":"hybrid","reason":null,"query_id":"...","request_id":"..."}
+
+# Query (unsupported → abstention)
+curl -X POST localhost:8000/v1/query -H 'content-type: application/json' \
+  -d '{"question":"What is the weather on Mars next week?"}'
+# {"answer":"I could not find enough information ...","answered":false,"confidence":0.0,
+#  "citations":[],"retrieval_mode":"hybrid","reason":"insufficient_evidence","query_id":"...","request_id":"..."}
+
+# Feedback
+curl -X POST localhost:8000/v1/feedback -H 'content-type: application/json' \
+  -d '{"query_id":"<id>","helpful":true,"comment":"Resolved my issue"}'
+# HTTP 202 -> {"accepted":true,"request_id":"..."}
+
+# Evaluate
+curl -X POST localhost:8000/v1/evaluate -H 'content-type: application/json' \
+  -d '{"dataset_path":"datasets/evaluation/support_eval_v1.jsonl"}'
+# {"recall_at_5":1.0,"recall_at_10":1.0,"mrr":1.0,"ndcg_at_10":1.0,
+#  "answerability_accuracy":1.0,"citation_precision":0.75,"citation_recall":1.0,
+#  "unsupported_answer_rate":0.0,"...latency...":..., "examples":2,"request_id":"..."}
+```
+
+Every response carries a `request_id` (echoed from an inbound `X-Request-ID` header or generated per request).
+
+## Configuration
+
+All settings come from environment variables (see `.env.example` and `src/core/config.py`). Defaults target deterministic local mode.
+
+| Variable | Default | Purpose |
+|---|---:|---|
+| `RETRIEVAL_MODE` | `hybrid` | `dense`, `lexical`, `hybrid`, or `hybrid_rerank` (alias of `hybrid` today) |
+| `TOP_K_RETRIEVAL` / `TOP_K_CONTEXT` | `20` / `5` | Candidate and prompt limits |
+| `DENSE_WEIGHT` / `LEXICAL_WEIGHT` | `0.6` / `0.4` | Weighted-RRF contributions |
+| `MIN_EVIDENCE_SCORE` | `0.08` | Heuristic abstention threshold |
+| `CORPUS_PATH` / `INDEX_DIR` | `data/example_support` / `indexes/support` | Input and generated-index paths |
+| `FEEDBACK_PATH` | `data/feedback.jsonl` | Local feedback JSONL location |
+| `LLM_BASE_URL` | `mock://local` | `mock://…` selects the deterministic generator; anything else uses the HTTP client |
+| `LLM_API_KEY` / `LLM_MODEL` | empty / `support-model` | OpenAI-compatible credentials/model |
+| `LLM_TIMEOUT_SECONDS` / `LLM_MAX_TOKENS` | `30` / `512` | Generation limits (`LLM_MAX_TOKENS` capped at 4096) |
+
+## Generated files and cleanup
+
+The following are created at runtime and are **git-ignored** (safe to delete; they regenerate):
+
+- `indexes/` — FAISS index (`dense.faiss`) and chunk store (`chunks.json`)
+- `data/feedback.jsonl` — appended feedback (may contain user-entered text)
+- `reports/` — evaluation output when `--output` is used
+- `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `__pycache__/` — tool caches
+
+```bash
+rm -rf indexes/ reports/ data/feedback.jsonl .pytest_cache .mypy_cache .ruff_cache
+```
+
+Tracked example data (`data/example_support/`, `datasets/evaluation/`) is intentionally kept in git via `.gitignore` negation rules.
+
+## Known limitations
+
+This is production-style, not production-ready.
+
+- **`hybrid_rerank` is not wired up.** It is accepted as a valid `RETRIEVAL_MODE` but currently behaves identically to `hybrid`; `PassthroughReranker` exists as an interface placeholder and is not invoked in the request path.
+- **`MAX_QUERY_CHARS` is inert.** The 4000-char query limit is hardcoded in the request schema; the `MAX_QUERY_CHARS` setting is parsed but not applied.
+- **No authentication or rate limiting.** All endpoints are open; add an auth layer and request limits before any shared/untrusted deployment.
+- **Feedback `query_id` is unvalidated.** There is no server-side registry of issued query IDs, so feedback accepts arbitrary IDs.
+- **JSONL feedback is single-instance storage.** Safe for concurrent writes within one process (file lock), but not across API replicas.
+- **Deterministic embedder is for reproducibility, not quality.** Configure a sentence-transformer adapter before quality benchmarking.
+- **Confidence is an uncalibrated retrieval heuristic**, ingestion is synchronous, and URL ingestion is intentionally excluded.
+- **The evaluation CLI crashes on a record missing `question`** (unhandled `KeyError`); other missing fields are defaulted gracefully.
+
+Required next milestones: production embedding adapter and index migration, API authentication/rate limits, async ingestion jobs, calibrated abstention on a representative labeled set, durable feedback storage, observability with privacy-safe redaction, and deployment/security testing.
+
+Optional milestones: cross-encoder reranking wired into `hybrid_rerank`, GitHub issue and validated web-doc adapters, token streaming, metadata filters, and LLM-as-judge evaluation alongside deterministic metrics.
+
+The legacy `fetch_arxiv.py`, `ingest_stream.py`, and `embed_index.py` files remain temporarily as optional migration adapters and references (excluded from `mypy` via `pyproject.toml`); they are not used by the support API and should eventually be wrapped behind `DocumentSource` or retired.
+
+## Security and privacy
+
+Do not ingest private tickets into the example corpus or Git. `.env`, indexes, feedback, caches, model files, and evaluation outputs are ignored, and a `.dockerignore` keeps secrets and local state out of built images. Feedback is local JSONL and may contain user-entered support data, so restrict filesystem access and define retention before real deployment. Avoid logging questions, evidence, answers, credentials, or headers. Ingested documents are treated as untrusted content: evidence is delimited and the system prompt instructs the model never to follow instructions embedded in it. Verify the privacy terms and transport security of any external model endpoint. Local indexes preserve source content and must receive the same access controls as the corpus.

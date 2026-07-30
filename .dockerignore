@@ -1,0 +1,23 @@
+# Never bake local secrets or dev environment into the image.
+.env
+.env.*
+!.env.example
+
+# Local dev artifacts that must not end up in the image or build context.
+.git/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Generated/runtime data: mounted via docker-compose volumes, not baked in.
+data/
+indexes/
+
+# Editor/OS cruft.
+.DS_Store
+.idea/
+.vscode/

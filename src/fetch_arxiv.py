@@ -144,18 +144,14 @@ def fetch_llm_papers(query: str, days_back: int = 3, max_results: int = 20) -> l
             return filtered
 
         if papers:
-            print(
-                f"No papers matched days_back={days_back}; returning the most recent {len(papers)} results instead."
-            )
+            print(f"No papers matched days_back={days_back}; returning the most recent {len(papers)} results instead.")
 
     return papers
 
 
 def _parse_args() -> argparse.Namespace:
     """Configure and parse command-line arguments."""
-    parser = argparse.ArgumentParser(
-        description="Fetch recent LLM-related arXiv papers and cache their metadata."
-    )
+    parser = argparse.ArgumentParser(description="Fetch recent LLM-related arXiv papers and cache their metadata.")
     parser.add_argument(
         "--query",
         type=str,

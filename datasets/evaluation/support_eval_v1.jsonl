@@ -1,0 +1,2 @@
+{"question":"How do I rotate an expired API key?","relevant_document_ids":["auth-guide"],"reference_answer":"Create a new key, replace the old environment value, restart, then revoke the expired key.","answerable":true}
+{"question":"Where can I change the dashboard color theme?","relevant_document_ids":[],"reference_answer":"","answerable":false}

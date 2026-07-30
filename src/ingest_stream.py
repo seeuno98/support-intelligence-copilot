@@ -292,17 +292,12 @@ def _write_chunks(chunks: List[dict], output_path: Path) -> None:
 
     with output_path.open("w", encoding="utf-8") as handle:
         for chunk in chunks:
-            sanitized = {
-                key: _safe_text(value) if isinstance(value, str) else value
-                for key, value in chunk.items()
-            }
+            sanitized = {key: _safe_text(value) if isinstance(value, str) else value for key, value in chunk.items()}
             handle.write(json.dumps(sanitized, ensure_ascii=False) + "\n")
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Stream PDFs defined in metadata and produce cleaned text chunks."
-    )
+    parser = argparse.ArgumentParser(description="Stream PDFs defined in metadata and produce cleaned text chunks.")
     parser.add_argument(
         "--input",
         type=Path,
