@@ -23,7 +23,7 @@ import argparse
 import json
 import logging
 from pathlib import Path
-from typing import Any, Iterable, List, Tuple
+from typing import Iterable, List
 
 import faiss  # type: ignore
 import numpy as np
@@ -212,7 +212,9 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--build", action="store_true", help="Build (and save) the FAISS index from chunks.")
     parser.add_argument("--search", type=str, help="Query string to search against the index.")
     parser.add_argument("--k", type=int, default=5, help="Number of top matches to return when searching.")
-    parser.add_argument("--log-level", type=str, default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
+    parser.add_argument(
+        "--log-level", type=str, default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+    )
     return parser.parse_args()
 
 
