@@ -1,0 +1,281 @@
+{
+  "name": "support_corpus_v2",
+  "version": "2.0.0",
+  "domain": "git-version-control-troubleshooting",
+  "description": "Original technical-support articles covering common Git usage and troubleshooting scenarios. Prose is written from scratch for this evaluation fixture and is not copied from any source; each record links to the relevant public official documentation page for provenance.",
+  "license_note": "Article text is original and released under the repository's license. source_url values reference publicly accessible official Git documentation (https://git-scm.com/doc, licensed CC BY 3.0 for the Pro Git book) for provenance only; no third-party text is reproduced here.",
+  "documents": [
+    {
+      "document_id": "git-install-config",
+      "title": "Installing Git and Setting Your Identity",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup",
+      "content": "After installing Git, configure the identity that will be attached to your commits. Set your name and email once per machine with git config --global user.name \"Your Name\" and git config --global user.email you@example.com. The --global flag stores these values in your home directory config so they apply to every repository. Omit --global inside a repository to override the identity for that project only. Verify the current settings with git config --list.",
+      "metadata": {"topic": "setup", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-init-repo",
+      "title": "Creating a New Repository",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-init",
+      "content": "Turn an existing directory into a Git repository by running git init inside it. This creates a hidden .git folder that holds the object database and history; your files are not changed. Nothing is tracked until you stage and commit. To start from a specific default branch name, run git init --initial-branch=main or set init.defaultBranch in your global config. Use git init --bare when creating a repository intended only to receive pushes, such as a shared server remote.",
+      "metadata": {"topic": "setup", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-clone-repo",
+      "title": "Cloning an Existing Repository",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-clone",
+      "content": "Copy a remote repository to your machine with git clone <url>. Git downloads the full history, creates a working copy of the default branch, and registers the source as a remote named origin. Clone into a specific folder by adding a target path: git clone <url> my-folder. To save bandwidth on large projects, a shallow clone with git clone --depth 1 <url> fetches only the most recent commit. You can clone over HTTPS or SSH depending on how the remote is configured.",
+      "metadata": {"topic": "setup", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-staging-area",
+      "title": "Staging Changes with git add",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-add",
+      "content": "Git separates your working directory from the staging area, also called the index. Use git add <file> to move a change into staging so it will be part of the next commit. Stage everything that changed with git add -A, or interactively pick portions of a file with git add -p. Staging is a snapshot: if you edit a file again after staging it, you must add it once more to include the newer edits. Run git status to see which changes are staged versus unstaged.",
+      "metadata": {"topic": "basics", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-commit-basics",
+      "title": "Recording Changes with git commit",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-commit",
+      "content": "A commit records the staged snapshot together with a message describing the change. Run git commit -m \"Describe the change\" to commit what is staged. Use git commit without -m to open your editor for a longer message. The shortcut git commit -a -m \"...\" automatically stages modifications to already-tracked files, but it does not add brand-new untracked files. Each commit has a unique hash and points to its parent, forming the project history.",
+      "metadata": {"topic": "basics", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-commit-amend",
+      "title": "Fixing the Last Commit",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---amend",
+      "content": "If you made a typo in your last commit message or forgot to include a file, you can rewrite that commit instead of adding a new one. Stage any missing changes, then run git commit --amend. Git replaces the previous commit with a new one that includes both the old and newly staged content and lets you edit the message. Avoid amending commits that you have already pushed and shared, because rewriting published history forces collaborators to reconcile diverging branches.",
+      "metadata": {"topic": "history", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-status-understanding",
+      "title": "Reading the Output of git status",
+      "source_type": "faq",
+      "source_url": "https://git-scm.com/docs/git-status",
+      "content": "git status summarizes the state of your working tree. It lists changes staged for the next commit, changes that are tracked but not staged, and files Git is not tracking at all. It also reports your current branch and whether it is ahead of or behind its remote. Untracked files are ones Git has never recorded; add them or list them in .gitignore. A clean working tree means there is nothing to commit and your local branch matches what has been recorded.",
+      "metadata": {"topic": "basics", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-ignore-files",
+      "title": "Ignoring Files with .gitignore",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/gitignore",
+      "content": "Create a .gitignore file to tell Git which paths to leave untracked, such as build output, dependency folders, logs, and secrets. Each line is a pattern: use a trailing slash to match a directory, an asterisk as a wildcard, and a leading exclamation mark to re-include a previously ignored path. Patterns are relative to the location of the .gitignore file. Ignore rules only affect files that are not already tracked; a file that was committed before being ignored keeps being tracked.",
+      "metadata": {"topic": "basics", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-untrack-committed-file",
+      "title": "Stop Tracking a File That Was Already Committed",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-rm",
+      "content": "Adding a path to .gitignore does nothing if Git is already tracking that file. To stop tracking it while keeping the file on disk, run git rm --cached <file>, then commit the removal. This deletes the file from the index but leaves your local copy untouched. Add the path to .gitignore in the same commit so it is not re-added later. To untrack a whole folder use git rm -r --cached <folder>. Collaborators will see the file disappear from the repository after they pull.",
+      "metadata": {"topic": "basics", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-branch-basics",
+      "title": "Creating and Switching Branches",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-branch",
+      "content": "A branch is a lightweight movable pointer to a commit, letting you develop features in isolation. Create one with git branch <name> and move onto it with git switch <name>, or do both at once using git switch -c <name>. Older workflows use git checkout -b <name> for the same effect. List branches with git branch and delete a merged branch with git branch -d <name>. The branch you are on determines where your next commit is recorded.",
+      "metadata": {"topic": "branching", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-merge-basics",
+      "title": "Merging One Branch Into Another",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-merge",
+      "content": "Merging combines the history of one branch into your current branch. Switch to the branch that should receive the changes, then run git merge <other-branch>. When the branches have not diverged, Git performs a fast-forward and simply moves the pointer. When both branches have new commits, Git creates a merge commit that ties the two histories together. If the same lines were edited on both sides, the merge pauses with a conflict that you must resolve before completing it.",
+      "metadata": {"topic": "branching", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-merge-conflict",
+      "title": "Resolving a Merge Conflict",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
+      "content": "A conflict happens when two branches change the same part of a file and Git cannot decide which version to keep. The affected files are marked with conflict markers showing the competing sections between <<<<<<< and >>>>>>> separated by =======. Edit each file to keep the correct result and delete the markers, then stage the file with git add and finish with git commit. Run git status to see which files still need attention, or abort the whole operation with git merge --abort to return to the pre-merge state.",
+      "metadata": {"topic": "branching", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-rebase-basics",
+      "title": "Rebasing a Branch Onto Another",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-rebase",
+      "content": "Rebasing moves the commits of your branch so they begin from the tip of another branch, producing a linear history without a merge commit. Run git rebase main while on your feature branch to replay your commits on top of the latest main. If a replayed commit conflicts, resolve it, stage the fix, and continue with git rebase --continue, or stop entirely with git rebase --abort. Because rebasing rewrites commit identities, avoid rebasing commits you have already pushed to a shared branch.",
+      "metadata": {"topic": "history", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-rebase-interactive",
+      "title": "Squashing and Editing Commits with Interactive Rebase",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History",
+      "content": "Interactive rebase lets you clean up a series of commits before sharing them. Start it with git rebase -i HEAD~N to edit the last N commits. In the editor, change the word pick to squash to fold a commit into the one above it, reword to change a message, edit to amend content, or drop to delete a commit. Reorder lines to reorder commits. Save and close to apply the plan. Interactive rebase rewrites history, so only use it on commits that have not been pushed.",
+      "metadata": {"topic": "history", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-detached-head",
+      "title": "Understanding and Escaping a Detached HEAD",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-checkout#_detached_head",
+      "content": "You are in a detached HEAD state when HEAD points directly at a specific commit rather than at a branch, which happens after checking out a tag or a raw commit hash. Commits you make in this state are not attached to any branch and can be lost once you switch away. To keep work done here, create a branch from your current position with git switch -c <new-branch>. To simply return to normal, check out an existing branch such as git switch main.",
+      "metadata": {"topic": "history", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-stash-changes",
+      "title": "Temporarily Shelving Changes with git stash",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-stash",
+      "content": "Use git stash when you need a clean working tree but are not ready to commit. It saves your uncommitted tracked changes and reverts the working directory to the last commit. Reapply the most recent stash with git stash pop, which restores the changes and removes them from the stash list, or git stash apply to keep the entry. List saved stashes with git stash list. By default untracked files are left alone; include them with git stash -u. Stashes are stored locally and are not pushed to any remote.",
+      "metadata": {"topic": "workflow", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-reset-modes",
+      "title": "Soft, Mixed, and Hard Reset",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-reset",
+      "content": "git reset moves the current branch pointer to another commit and optionally changes the index and working tree. A soft reset with --soft moves the branch but leaves your changes staged. The default mixed reset moves the branch and unstages changes while keeping them in the working directory. A hard reset with --hard also discards working-directory changes, which is destructive and cannot be undone through normal means. Use git reset --hard only when you are certain you want to throw away uncommitted work.",
+      "metadata": {"topic": "history", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-revert-commit",
+      "title": "Undoing a Commit Safely with git revert",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-revert",
+      "content": "To undo a change that has already been pushed, prefer git revert over reset. git revert <commit> creates a new commit that applies the inverse of the target commit, leaving the original history intact. Because it adds rather than removes history, it is safe on shared branches where others have based work on the existing commits. Reverting a merge commit requires the -m option to tell Git which parent to treat as the mainline. Resolve any conflicts, then commit the revert.",
+      "metadata": {"topic": "history", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-restore-discard",
+      "title": "Discarding Uncommitted Local Changes",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-restore",
+      "content": "To throw away edits to a tracked file and return it to the last committed version, run git restore <file>. To unstage a change while keeping the edit, use git restore --staged <file>. Older Git versions expressed these with git checkout -- <file> and git reset HEAD <file>. Removing untracked files is a separate operation: git clean -n previews what would be deleted and git clean -f actually removes them. All of these discard work permanently, so double-check before running them.",
+      "metadata": {"topic": "workflow", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-remote-add",
+      "title": "Adding and Managing Remotes",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-remote",
+      "content": "A remote is a named reference to another copy of the repository, usually hosted on a server. Add one with git remote add <name> <url>, conventionally naming the primary remote origin. List configured remotes and their URLs with git remote -v. Change an existing remote's address with git remote set-url <name> <url>, which is how you switch a repository from HTTPS to SSH. Remove a remote with git remote remove <name>. Remotes are how push and fetch know where to exchange commits.",
+      "metadata": {"topic": "remotes", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-push-basics",
+      "title": "Publishing Commits with git push",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-push",
+      "content": "Send your local commits to a remote with git push. The first time you push a new branch, set its upstream so future pushes need no arguments: git push -u origin <branch>. After that, a plain git push sends commits on the current branch to its tracked remote branch. Pushing never uploads uncommitted or stashed changes; only commits are transferred. If the remote already has commits you do not have locally, Git rejects the push until you integrate those changes first.",
+      "metadata": {"topic": "remotes", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-push-rejected",
+      "title": "Fixing a Rejected, Non-Fast-Forward Push",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-push#Documentation/git-push.txt---force",
+      "content": "A push rejected with the message non-fast-forward means the remote branch has commits your local branch lacks, so accepting yours would drop theirs. The safe fix is to bring in the remote work first with git pull --rebase, resolve any conflicts, then push again. Force pushing with git push --force overwrites the remote and can erase teammates' commits, so avoid it on shared branches. When you must force, prefer git push --force-with-lease, which refuses to overwrite unexpected new commits on the remote.",
+      "metadata": {"topic": "remotes", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-pull-vs-fetch",
+      "title": "The Difference Between Pull and Fetch",
+      "source_type": "faq",
+      "source_url": "https://git-scm.com/docs/git-fetch",
+      "content": "git fetch downloads new commits and updates your remote-tracking branches, but it does not change your working branch, letting you review incoming work before integrating it. git pull is a convenience that runs git fetch followed by a merge (or a rebase with --rebase) into your current branch. If you want to see what changed on the server without touching your files, fetch first and inspect with git log origin/main. Pull when you are ready to combine the fetched commits into your branch.",
+      "metadata": {"topic": "remotes", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-auth-https-token",
+      "title": "Authenticating Over HTTPS with a Personal Access Token",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/gitcredentials",
+      "content": "Most hosting providers no longer accept your account password for HTTPS Git operations and require a personal access token instead. When Git prompts for a password during a push or clone, paste the token rather than your login password. To avoid re-entering it, enable a credential helper such as git config --global credential.helper store or an operating-system keychain helper, which caches the token securely. If authentication keeps failing, delete the stale saved credential from your keychain or store file and let Git prompt again.",
+      "metadata": {"topic": "authentication", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-auth-ssh-keys",
+      "title": "Setting Up SSH Keys for Git",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/book/en/v2/Git-on-the-Server-Generating-Your-SSH-Public-Key",
+      "content": "SSH lets you authenticate to a Git host without typing a password each time. Generate a key pair with ssh-keygen -t ed25519 -C you@example.com, then add the contents of the public .pub file to your account settings on the host. Test the connection with ssh -T git@host. Make sure the repository uses an SSH remote URL that starts with git@ rather than https. A Permission denied (publickey) error usually means the key was not added to the host or the ssh-agent is not running.",
+      "metadata": {"topic": "authentication", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-large-files-lfs",
+      "title": "Storing Large Binary Files with Git LFS",
+      "source_type": "documentation",
+      "source_url": "https://git-lfs.com/",
+      "content": "Git is optimized for text and handles large binaries poorly because every version is stored in full. Git Large File Storage replaces big files with small pointers in the repository while the actual content lives on a separate LFS server. After installing it, run git lfs install once, then track a file type with git lfs track \"*.psd\", which updates .gitattributes. Commit the .gitattributes file so collaborators use LFS too. Existing large files already in history are not moved automatically; they must be migrated separately.",
+      "metadata": {"topic": "large-files", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-remove-file-from-history",
+      "title": "Removing a Large or Sensitive File From History",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-filter-repo",
+      "content": "Deleting a file in a new commit still leaves it in every earlier commit, so a leaked secret or a huge binary keeps bloating the repository. To purge it from all history, rewrite the repository with the git filter-repo tool, for example git filter-repo --path secret.env --invert-paths. This changes commit hashes for the whole project, so every collaborator must re-clone afterward. Rotate any exposed credentials regardless, because the old commits may already exist in other clones or backups.",
+      "metadata": {"topic": "history", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-tag-release",
+      "title": "Tagging a Release",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-tag",
+      "content": "Tags mark specific points in history, typically releases. Create an annotated tag, which stores a message and author, with git tag -a v1.0.0 -m \"Release 1.0.0\". Lightweight tags omit the message and are just a name for a commit. Tags are not pushed by default; publish one with git push origin v1.0.0 or push them all with git push --tags. List existing tags with git tag and inspect one with git show v1.0.0. Check out a tag to view that exact release state.",
+      "metadata": {"topic": "releases", "difficulty": "intermediate"}
+    },
+    {
+      "document_id": "git-cherry-pick",
+      "title": "Applying a Single Commit with Cherry-Pick",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-cherry-pick",
+      "content": "Cherry-picking copies the changes from an individual commit onto your current branch without merging the whole source branch. Run git cherry-pick <commit-hash> to apply that commit as a new commit on top of where you are. This is useful for backporting a bug fix to a release branch. If the change does not apply cleanly, resolve the conflict, stage the result, and run git cherry-pick --continue. You can cherry-pick a range of commits by specifying start and end hashes.",
+      "metadata": {"topic": "history", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-log-history",
+      "title": "Viewing Commit History with git log",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-log",
+      "content": "git log lists commits from newest to oldest with their hash, author, date, and message. Condense each commit to one line with git log --oneline, and draw the branch structure with git log --graph --oneline --all. Filter history by author using --author, by message text using --grep, or by date using --since and --until. Limit the count with a number like git log -5. To see what changed in each commit, add -p to show the diffs inline.",
+      "metadata": {"topic": "history", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-diff-changes",
+      "title": "Inspecting Changes with git diff",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/docs/git-diff",
+      "content": "git diff shows line-by-line differences. With no arguments it compares your working directory against the staging area, revealing unstaged edits. git diff --staged compares the staging area against the last commit, showing what a commit would record. Compare two branches with git diff main..feature, or two commits by giving their hashes. Use git diff --stat for a compact summary of files and line counts instead of full content. Diffs help you review exactly what changed before committing.",
+      "metadata": {"topic": "basics", "difficulty": "beginner"}
+    },
+    {
+      "document_id": "git-recover-lost-commit",
+      "title": "Recovering Lost Commits with the Reflog",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/git-reflog",
+      "content": "If a reset, rebase, or branch deletion seems to have destroyed commits, the reflog can usually bring them back. git reflog records every position HEAD has pointed to, even ones no longer reachable from any branch. Find the entry corresponding to the state you want and note its hash, then recover it by creating a branch there with git branch recovered <hash> or by running git reset --hard <hash>. Reflog entries are local and expire after a while, so recover promptly.",
+      "metadata": {"topic": "recovery", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-line-endings",
+      "title": "Handling CRLF and LF Line Endings",
+      "source_type": "troubleshooting",
+      "source_url": "https://git-scm.com/docs/gitattributes",
+      "content": "Line-ending differences between Windows (CRLF) and Unix (LF) can make Git report an entire file as changed even when nothing meaningful differs. Control this with the core.autocrlf setting or, more reliably, by committing a .gitattributes file that declares text=auto and pins specific extensions. Doing so normalizes line endings on commit so the repository stays consistent regardless of contributor platform. If a whole file suddenly appears modified with no visible edits, mismatched line endings are the most common cause.",
+      "metadata": {"topic": "configuration", "difficulty": "advanced"}
+    },
+    {
+      "document_id": "git-submodules",
+      "title": "Working with Submodules",
+      "source_type": "documentation",
+      "source_url": "https://git-scm.com/book/en/v2/Git-Tools-Submodules",
+      "content": "A submodule embeds one repository inside another at a fixed commit, useful for shared libraries. Add one with git submodule add <url> <path>. When you clone a project that contains submodules, the submodule folders start empty; populate them with git submodule update --init --recursive. The parent repository records only the submodule's commit, not its files, so updating a submodule means checking out a new commit inside it and committing that pointer change in the parent. Cloning with --recurse-submodules fetches everything at once.",
+      "metadata": {"topic": "advanced", "difficulty": "advanced"}
+    }
+  ]
+}

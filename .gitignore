@@ -71,6 +71,8 @@ logs/
 !data/example_support/**
 !datasets/evaluation/
 !datasets/evaluation/*.jsonl
+!datasets/corpus/
+!datasets/corpus/**
 
 # ---- System files ----
 Thumbs.db

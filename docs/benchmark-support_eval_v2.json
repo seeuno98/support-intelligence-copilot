@@ -1,0 +1,41 @@
+{
+  "dataset": "support_eval_v2",
+  "corpus": "support_corpus_v2",
+  "corpus_documents": 34,
+  "corpus_chunks": 34,
+  "queries": 65,
+  "answerable_queries": 56,
+  "unsupported_queries": 9,
+  "top_k_retrieval": 20,
+  "config": {
+    "dense_weight": 0.6,
+    "lexical_weight": 0.4
+  },
+  "generated_at": "2026-07-31T06:56:06+00:00",
+  "results": {
+    "dense": {
+      "recall_at_5": 0.7678571428571429,
+      "recall_at_10": 0.875,
+      "mrr": 0.5914386777438247,
+      "ndcg_at_10": 0.6534107873604589,
+      "retrieval_latency_ms_p50": 0.03818299592239782,
+      "retrieval_latency_ms_p95": 0.05534999945666641
+    },
+    "lexical": {
+      "recall_at_5": 0.9285714285714286,
+      "recall_at_10": 0.9642857142857143,
+      "mrr": 0.832894635126778,
+      "ndcg_at_10": 0.8628790989068277,
+      "retrieval_latency_ms_p50": 0.13096200564177707,
+      "retrieval_latency_ms_p95": 0.16781900194473565
+    },
+    "hybrid": {
+      "recall_at_5": 0.8571428571428571,
+      "recall_at_10": 0.9642857142857143,
+      "mrr": 0.7443164474414475,
+      "ndcg_at_10": 0.7946787003362729,
+      "retrieval_latency_ms_p50": 0.18959199951495975,
+      "retrieval_latency_ms_p95": 0.26629900094121695
+    }
+  }
+}

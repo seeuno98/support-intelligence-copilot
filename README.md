@@ -159,18 +159,70 @@ python -m src.evaluation.run --dataset datasets/evaluation/support_eval_v1.jsonl
 python -m src.evaluation.run --dataset datasets/evaluation/support_eval_v1.jsonl --output reports/eval.json
 ```
 
-Emits Recall@5/10, MRR, nDCG@10, retrieval and end-to-end p50/p95 latency, answerability accuracy, citation precision/recall, and unsupported-answer rate as JSON. The bundled fixture is a 2-example **smoke dataset, not a benchmark** — do not generalize its numbers. There is also an authenticated-free HTTP variant at `POST /v1/evaluate` (`{"dataset_path":"datasets/evaluation/support_eval_v1.jsonl"}`), restricted to files under `datasets/evaluation`.
+Emits Recall@5/10, MRR, nDCG@10, retrieval and end-to-end p50/p95 latency, answerability accuracy, citation precision/recall, and unsupported-answer rate as JSON. This is **end-to-end answer evaluation**: it runs the full `QueryService` (including the generator). The bundled `support_eval_v1` fixture is a 2-example **smoke dataset, not a benchmark** — do not generalize its numbers. There is also a credential-free HTTP variant at `POST /v1/evaluate` (`{"dataset_path":"datasets/evaluation/support_eval_v1.jsonl"}`), restricted to files under `datasets/evaluation`.
 
-## 9. Automated tests
+For a **retrieval-only** comparison of `dense`/`lexical`/`hybrid` on a larger dedicated dataset (no LLM involved), see the retrieval benchmark below.
+
+## 9. Retrieval benchmark (dense vs. lexical vs. hybrid)
+
+A reproducible, **retrieval-only** benchmark compares the three implemented retrieval methods on a dedicated support corpus and query set. It never calls a generation model, so it runs fully offline with no credentials or GPU.
+
+Reproduce it exactly:
 
 ```bash
-pytest                    # unit + integration tests (deterministic; no credentials/GPU)
+python -m src.evaluation.benchmark \
+  --corpus datasets/corpus/support_corpus_v2.json \
+  --dataset datasets/evaluation/support_eval_v2.jsonl \
+  --output reports/benchmark.json
+# validate the dataset schema without running:
+python -m src.evaluation.benchmark --validate-only
+```
+
+Run with no arguments to use those defaults and write a timestamped file under `reports/`.
+
+**Dataset source & licensing.** Domain: **Git version-control troubleshooting** — a widely, openly documented topic. Every article in the corpus is **original prose written from scratch for this fixture**; no third-party text is reproduced. Each document's `source_url` references the relevant page of the public official Git documentation (<https://git-scm.com/doc>, whose Pro Git book is CC BY 3.0) for provenance only. No private support data, credentials, or personal information is included.
+
+**Corpus & query counts.** The corpus (`datasets/corpus/support_corpus_v2.json`, `support_corpus_v2` v2.0.0) has **34 documents**, each with a stable `document_id`, title, `source_type` (documentation / faq / troubleshooting), and `source_url`. The evaluation set (`datasets/evaluation/support_eval_v2.jsonl`) has **65 queries: 56 answerable** (each labeled with ≥1 relevant `document_id`) **and 9 unsupported** (5 Git-adjacent topics deliberately absent from the corpus + 4 out-of-domain).
+
+**Evaluation methodology.** Ranking metrics (Recall@5, Recall@10, MRR, nDCG@10) are computed at the **document level over the 56 answerable queries only** — unsupported queries carry no ground-truth ranking, so including them would inflate scores. Retrieval hits are de-duplicated to unique documents (preserving rank order) before scoring. Latency p50/p95 is measured over **all 65 queries**. All three modes are built on the **identical chunk set** and evaluated with the **same query set and `top_k=20`**.
+
+**Retrieval configurations.**
+
+| Mode | Method | Weights |
+|---|---|---|
+| `dense` | FAISS inner-product over the deterministic hashing embedder (384-dim) | — |
+| `lexical` | Dependency-free BM25 (k1=1.5, b=0.75) | — |
+| `hybrid` | Lexical-gated weighted reciprocal-rank fusion (rank_constant=60) | dense 0.6 / lexical 0.4 |
+
+**Measured results.** Snapshot committed at `docs/benchmark-support_eval_v2.json`. Ranking metrics are deterministic and reproducible run-to-run; latency is machine-dependent and indicative only.
+
+| Mode | Recall@5 | Recall@10 | MRR | nDCG@10 | Retrieval p50 | Retrieval p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| dense | 0.768 | 0.875 | 0.591 | 0.653 | ~0.04 ms | ~0.06 ms |
+| lexical | **0.929** | **0.964** | **0.833** | **0.863** | ~0.13 ms | ~0.17 ms |
+| hybrid | 0.857 | 0.964 | 0.744 | 0.795 | ~0.19 ms | ~0.27 ms |
+
+On this corpus and query set, **lexical BM25 leads on every ranking metric**, with hybrid second and the dense hashing embedder last. This is expected and is a property of the current configuration, **not a general claim**: the built-in dense embedder is a **deterministic hashing placeholder with no learned semantics**, so it cannot exploit paraphrase or synonymy, while support queries share heavy surface vocabulary with the docs — conditions that favor BM25. Hybrid ties lexical on Recall@10 but is pulled below it on the rank-sensitive metrics because the weaker dense signal reorders some top results. **Do not read this as "lexical beats hybrid in general"**: with a real sentence-embedding model swapped in for the hashing embedder, the dense and hybrid numbers would very likely change. Cross-encoder reranking is intentionally out of scope for this milestone — the goal is clean baselines first.
+
+**Limitations & possible sources of bias.**
+- The dense retriever is a hashing placeholder, not a semantic model — the single largest bias in these numbers.
+- One narrow domain (Git), a small corpus (34 docs, mostly one chunk each), and a small query set (65) → high variance; this is **not** a general retrieval benchmark.
+- Corpus, queries, and relevance labels were authored by the same person, which can bias query phrasing toward retrievable wording.
+- Most answerable queries have exactly one relevant document, making Recall@k coarse-grained.
+- Latencies are sub-millisecond and dominated by measurement noise; treat only the relative ordering as meaningful.
+
+**Retrieval evaluation vs. generated-answer evaluation.** This benchmark measures *retrieval quality only* and involves no LLM. It is deliberately separate from the end-to-end answer evaluation in [section 8](#8-evaluation) (`src/evaluation/run.py`), which additionally scores answerability, citation precision/recall, and unsupported-answer rate by invoking the full `QueryService` including the generator.
+
+## 10. Automated tests
+
+```bash
+pytest                    # unit + integration + benchmark tests (deterministic; no credentials/GPU)
 ruff check .              # lint
 ruff format --check .     # formatting
 mypy src                  # type check (legacy migration scripts excluded, see below)
 ```
 
-## 10. Manual smoke test
+## 11. Manual smoke test
 
 ```bash
 scripts/manual_smoke_test.sh                       # self-managed throwaway API instance
@@ -180,7 +232,7 @@ scripts/manual_smoke_test.sh --keep                # keep the scratch dir for in
 
 A broader, human-driven checklist (ingestion edge cases, retrieval modes, LLM failure modes, Docker, privacy) lives in [`docs/manual-test-plan.md`](docs/manual-test-plan.md).
 
-## 11. API reference (curl + abbreviated responses)
+## 12. API reference (curl + abbreviated responses)
 
 ```bash
 # Health
@@ -249,7 +301,7 @@ The following are created at runtime and are **git-ignored** (safe to delete; th
 rm -rf indexes/ reports/ data/feedback.jsonl .pytest_cache .mypy_cache .ruff_cache
 ```
 
-Tracked example data (`data/example_support/`, `datasets/evaluation/`) is intentionally kept in git via `.gitignore` negation rules.
+Tracked data (`data/example_support/`, `datasets/evaluation/`, `datasets/corpus/`, and the committed benchmark snapshot `docs/benchmark-support_eval_v2.json`) is intentionally kept in git via `.gitignore` negation rules. Per-run benchmark outputs under `reports/` are generated artifacts and stay ignored.
 
 ## Known limitations
 
@@ -260,7 +312,7 @@ This is production-style, not production-ready.
 - **No authentication or rate limiting.** All endpoints are open; add an auth layer and request limits before any shared/untrusted deployment.
 - **Feedback `query_id` is unvalidated.** There is no server-side registry of issued query IDs, so feedback accepts arbitrary IDs.
 - **JSONL feedback is single-instance storage.** Safe for concurrent writes within one process (file lock), but not across API replicas.
-- **Deterministic embedder is for reproducibility, not quality.** Configure a sentence-transformer adapter before quality benchmarking.
+- **Deterministic embedder is for reproducibility, not quality.** It is a hashing placeholder with no learned semantics; the [retrieval benchmark](#9-retrieval-benchmark-dense-vs-lexical-vs-hybrid) shows it trailing BM25. Configure a sentence-transformer adapter before drawing conclusions about dense or hybrid quality.
 - **Confidence is an uncalibrated retrieval heuristic**, ingestion is synchronous, and URL ingestion is intentionally excluded.
 - **The evaluation CLI crashes on a record missing `question`** (unhandled `KeyError`); other missing fields are defaulted gracefully.
 
